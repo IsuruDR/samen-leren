@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoe laat is het?</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@600;700&display=swap">
+<style>
+  :root {
+    --ground: #FDF6E9;
+    --card: #FFFFFF;
+    --ink: #22345C;
+    --ink-soft: #5C6B8C;
+    --red: #E4572E;
+    --yellow: #F7B32B;
+    --blue: #4A9FD8;
+    --btn-border: #D8DFEE;
+    --display: "Baloo 2", "Comic Sans MS", ui-rounded, system-ui, sans-serif;
+    --body: "Nunito", "Trebuchet MS", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--body);
+    min-height: 100vh;
+  }
+  .wrap {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-height: 100vh;
+  }
+  header { text-align: center; }
+  h1 {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 1.9rem;
+    margin: 4px 0 0;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+  h1 .accent { color: var(--red); }
+  .progress-label {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+    margin-top: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  .bar {
+    height: 12px;
+    background: #F0E4CA;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--yellow), var(--red));
+    border-radius: 999px;
+    transition: width 0.4s ease;
+  }
+  .clock-card {
+    background: var(--card);
+    border-radius: 28px;
+    padding: 18px 18px 10px;
+    box-shadow: 0 6px 0 rgba(34, 52, 92, 0.10);
+    display: flex;
+    justify-content: center;
+  }
+  .clock-card svg { width: min(66vw, 290px); height: auto; display: block; }
+  .question-line {
+    text-align: center;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1.3rem;
+    color: var(--ink);
+    margin: -2px 0;
+  }
+  .answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 430px) {
+    .answers { grid-template-columns: 1fr; }
+  }
+  .answer {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1.18rem;
+    line-height: 1.2;
+    color: var(--ink);
+    background: var(--card);
+    border: 3px solid var(--btn-border);
+    border-radius: 20px;
+    padding: 18px 12px;
+    min-height: 72px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 var(--btn-border);
+    transition: transform 0.12s ease, box-shadow 0.12s ease,
+                background-color 0.12s ease, border-color 0.12s ease,
+                color 0.12s ease;
+  }
+  .answer:hover:not(:disabled) { border-color: var(--blue); box-shadow: 0 4px 0 var(--blue); }
+  .answer:focus-visible { outline: 4px solid var(--yellow); outline-offset: 2px; }
+  .answer:disabled { cursor: default; }
+  .answer.picked {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #FFFFFF;
+    box-shadow: 0 1px 0 var(--ink);
+    transform: translateY(3px) scale(0.98);
+  }
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .nav-btn {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--ink-soft);
+    background: none;
+    border: 2px solid var(--btn-border);
+    border-radius: 999px;
+    padding: 8px 20px;
+    cursor: pointer;
+  }
+  .nav-btn:hover:not(:disabled) { border-color: var(--blue); color: var(--ink); }
+  .nav-btn:focus-visible { outline: 4px solid var(--yellow); outline-offset: 2px; }
+  .nav-btn:disabled { opacity: 0.35; cursor: default; }
+  .review {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--ink);
+    background: none;
+    border: 3px solid var(--btn-border);
+    border-radius: 999px;
+    padding: 12px 28px;
+    cursor: pointer;
+  }
+  .review:hover { border-color: var(--blue); }
+  .review:focus-visible { outline: 4px solid var(--yellow); outline-offset: 2px; }
+  .menu { display: none; flex-direction: column; gap: 16px; margin-top: 14px; }
+  .menu.open { display: flex; }
+  .stage-card {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    text-align: left;
+    background: var(--card);
+    border: 3px solid var(--btn-border);
+    border-radius: 24px;
+    padding: 20px;
+    cursor: pointer;
+    box-shadow: 0 5px 0 var(--btn-border);
+    font-family: var(--display);
+    transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+  }
+  .stage-card:hover { border-color: var(--blue); box-shadow: 0 5px 0 var(--blue); transform: translateY(-2px); }
+  .stage-card:focus-visible { outline: 4px solid var(--yellow); outline-offset: 2px; }
+  .stage-num {
+    flex: none;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    color: #FFFFFF;
+    font-size: 1.6rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .num-red { background: var(--red); }
+  .num-blue { background: var(--blue); }
+  .stage-info { display: flex; flex-direction: column; gap: 2px; }
+  .stage-info strong { font-size: 1.35rem; font-weight: 800; color: var(--ink); }
+  .stage-info small { font-family: var(--body); font-size: 0.95rem; font-weight: 700; color: var(--ink-soft); }
+
+  .practice { display: none; flex-direction: column; gap: 16px; }
+  .practice.open { display: flex; }
+  .back-row { display: flex; }
+  .chips { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  .chip {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+    background: var(--card);
+    border: 2px solid var(--btn-border);
+    border-radius: 999px;
+    padding: 8px 16px;
+    cursor: pointer;
+  }
+  .chip:focus-visible { outline: 4px solid var(--yellow); outline-offset: 2px; }
+  .chip.active { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+  .practice .restart { align-self: center; }
+  .reveal-area { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .reveal-text {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 1.7rem;
+    color: var(--ink);
+    text-align: center;
+    background: var(--card);
+    border-radius: 20px;
+    padding: 14px 26px;
+    box-shadow: 0 4px 0 rgba(34, 52, 92, 0.10);
+  }
+  .stage { display: flex; flex-direction: column; gap: 18px; }
+  .stage.slide-out { opacity: 0; transform: translateX(-24px); }
+  .stage.slide-in { opacity: 0; transform: translateX(24px); }
+  .stage { transition: opacity 0.18s ease, transform 0.18s ease; }
+
+  .done {
+    display: none;
+    text-align: center;
+    padding: 30px 10px;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .done h2 {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 2.4rem;
+    margin: 0;
+    color: var(--ink);
+  }
+  .done p {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+    margin: 0;
+  }
+  .restart {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 1.3rem;
+    color: #FFFFFF;
+    background: var(--red);
+    border: none;
+    border-radius: 999px;
+    padding: 16px 38px;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #B23A1B;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    margin-top: 6px;
+  }
+  .restart:hover { transform: translateY(-2px); }
+  .restart:active { transform: translateY(3px); box-shadow: 0 1px 0 #B23A1B; }
+  .restart:focus-visible { outline: 4px solid var(--yellow); outline-offset: 2px; }
+  .done svg { width: min(60vw, 240px); height: auto; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bar-fill, .answer, .stage, .restart { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Hoe laat <span class="accent">is het?</span></h1>
+    <div id="quizHead" style="display:none">
+      <div class="progress-label" id="progressLabel">Vraag 1 van 50</div>
+      <div class="bar" aria-hidden="true"><div class="bar-fill" id="barFill"></div></div>
+    </div>
+  </header>
+
+  <div class="menu" id="menu">
+    <button class="stage-card" id="goQuiz" type="button">
+      <span class="stage-num num-red">1</span>
+      <span class="stage-info"><strong>De quiz</strong><small>50 vragen &mdash; kies het goede antwoord</small></span>
+    </button>
+    <button class="stage-card" id="goPractice" type="button">
+      <span class="stage-num num-blue">2</span>
+      <span class="stage-info"><strong>Samen oefenen</strong><small>Druk op de knop en zeg hardop hoe laat het is</small></span>
+    </button>
+  </div>
+
+  <div class="practice" id="practice">
+    <div class="back-row"><button class="nav-btn" id="practiceMenuBtn" type="button">&lsaquo; Menu</button></div>
+    <div class="chips" id="chips">
+      <button class="chip active" data-diff="easy" type="button">uur &amp; half</button>
+      <button class="chip" data-diff="mid" type="button">+ kwart</button>
+      <button class="chip" data-diff="hard" type="button">alles</button>
+    </div>
+    <div class="clock-card"><div id="practiceClock"></div></div>
+    <button class="restart" id="newTimeBtn" type="button">Nieuwe tijd!</button>
+    <div class="reveal-area">
+      <button class="review" id="revealBtn" type="button">Laat het antwoord zien</button>
+      <div class="reveal-text" id="revealText" hidden></div>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="back-row"><button class="nav-btn" id="quizMenuBtn" type="button">&lsaquo; Menu</button></div>
+    <div class="clock-card"><div id="clockHolder"></div></div>
+    <div class="question-line">Kijk goed naar de klok. Hoe laat is het?</div>
+    <div class="answers" id="answers"></div>
+    <div class="nav-row">
+      <button class="nav-btn" id="prevBtn" type="button">&lsaquo; Vorige</button>
+      <button class="nav-btn" id="nextBtn" type="button">Volgende &rsaquo;</button>
+    </div>
+  </div>
+
+  <div class="done" id="done">
+    <svg viewBox="0 0 200 170" role="img" aria-label="Vrolijke wekker">
+      <line x1="70" y1="140" x2="55" y2="162" stroke="#22345C" stroke-width="7" stroke-linecap="round"/>
+      <line x1="130" y1="140" x2="145" y2="162" stroke="#22345C" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="52" cy="38" r="16" fill="#F7B32B" stroke="#22345C" stroke-width="5"/>
+      <circle cx="148" cy="38" r="16" fill="#F7B32B" stroke="#22345C" stroke-width="5"/>
+      <circle cx="100" cy="92" r="66" fill="#FFFFFF" stroke="#22345C" stroke-width="7"/>
+      <circle cx="76" cy="80" r="6" fill="#22345C"/>
+      <circle cx="124" cy="80" r="6" fill="#22345C"/>
+      <path d="M 72 106 Q 100 132 128 106" fill="none" stroke="#E4572E" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="30" cy="120" r="5" fill="#4A9FD8"/>
+      <circle cx="172" cy="105" r="5" fill="#F7B32B"/>
+      <circle cx="165" cy="145" r="4" fill="#E4572E"/>
+      <circle cx="22" cy="70" r="4" fill="#E4572E"/>
+    </svg>
+    <h2>Klaar!</h2>
+    <p>Je hebt alle 50 vragen gedaan. Goed gedaan!</p>
+    <button class="restart" id="restartBtn">Nog een keer</button>
+    <button class="review" id="reviewBtn">Bekijk de antwoorden</button>
+    <button class="nav-btn" id="doneMenuBtn" type="button">&lsaquo; Menu</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Dutch time phrases ----------
+  var HOURS = ["twaalf", "één", "twee", "drie", "vier", "vijf",
+               "zes", "zeven", "acht", "negen", "tien", "elf"];
+  function hourName(h) { return HOURS[((h % 12) + 12) % 12]; }
+  function phrase(h, m) {
+    var next = h + 1;
+    switch (m) {
+      case 0:  return hourName(h) + " uur";
+      case 5:  return "vijf over " + hourName(h);
+      case 10: return "tien over " + hourName(h);
+      case 15: return "kwart over " + hourName(h);
+      case 20: return "tien voor half " + hourName(next);
+      case 25: return "vijf voor half " + hourName(next);
+      case 30: return "half " + hourName(next);
+      case 35: return "vijf over half " + hourName(next);
+      case 40: return "tien over half " + hourName(next);
+      case 45: return "kwart voor " + hourName(next);
+      case 50: return "tien voor " + hourName(next);
+      case 55: return "vijf voor " + hourName(next);
+    }
+    return "";
+  }
+
+  // ---------- 50 questions, easy -> hard ----------
+  var QUESTIONS = [
+    // 1) hele uren
+    [3,0],[7,0],[1,0],[10,0],[5,0],[12,0],[8,0],[2,0],[11,0],[6,0],
+    // 2) half
+    [3,30],[8,30],[1,30],[6,30],[11,30],[4,30],[9,30],[12,30],
+    // 3) kwart over / kwart voor
+    [2,15],[7,45],[5,15],[10,45],[9,15],[3,45],[12,15],[6,45],
+    // 4) vijf/tien over en voor
+    [4,5],[9,10],[1,50],[7,55],[11,5],[2,10],[6,50],[10,55],[3,5],[8,10],[5,50],[12,55],
+    // 5) rond half (moeilijkst)
+    [8,20],[3,25],[5,35],[10,40],[1,20],[6,25],[9,35],[2,40],[7,25],[11,40],[4,35],[8,35]
+  ];
+
+  // ---------- distractors ----------
+  function normH(h) { return ((h - 1) % 12 + 12) % 12 + 1; }
+  function normM(m) { return ((m % 60) + 60) % 60; }
+  function distractorPhrases(h, m) {
+    var cands = [];
+    function add(hh, mm) { cands.push([normH(hh), normM(mm)]); }
+    if (m === 0) {
+      add(h + 1, 0); add(h - 1, 0); add(h, 30); add(h - 1, 30); add(h, 15);
+    } else {
+      add(h, 60 - m);       // over <-> voor verwisseld
+      add(h + 1, m);        // uur ernaast
+      add(h - 1, m);        // uur ernaast
+      add(h, m + 5);        // buurtijd
+      add(h, m - 5);        // buurtijd
+      add(h + 1, 60 - m);   // gespiegeld + ander uur
+    }
+    var correct = phrase(h, m);
+    var seen = {};
+    var out = [];
+    for (var i = 0; i < cands.length; i++) {
+      var p = phrase(cands[i][0], cands[i][1]);
+      if (p && p !== correct && !seen[p]) { seen[p] = true; out.push(p); }
+    }
+    return out;
+  }
+
+  function shuffle(arr) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  function buildOptions(h, m) {
+    var pool = shuffle(distractorPhrases(h, m)).slice(0, 3);
+    var opts = pool.concat([phrase(h, m)]);
+    return shuffle(opts);
+  }
+
+  // ---------- clock drawing ----------
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  function el(name, attrs) {
+    var node = document.createElementNS(SVG_NS, name);
+    for (var k in attrs) node.setAttribute(k, attrs[k]);
+    return node;
+  }
+  function drawClock(h, m) {
+    var svg = el("svg", { viewBox: "0 0 220 232", role: "img" });
+    svg.setAttribute("aria-label", "Klok");
+    var cx = 110, cy = 122, r = 92;
+
+    // pootjes
+    svg.appendChild(el("line", { x1: cx - 42, y1: cy + 76, x2: cx - 58, y2: cy + 102,
+      stroke: "#22345C", "stroke-width": 8, "stroke-linecap": "round" }));
+    svg.appendChild(el("line", { x1: cx + 42, y1: cy + 76, x2: cx + 58, y2: cy + 102,
+      stroke: "#22345C", "stroke-width": 8, "stroke-linecap": "round" }));
+    // belletjes
+    svg.appendChild(el("circle", { cx: cx - 62, cy: 34, r: 19, fill: "#F7B32B", stroke: "#22345C", "stroke-width": 6 }));
+    svg.appendChild(el("circle", { cx: cx + 62, cy: 34, r: 19, fill: "#F7B32B", stroke: "#22345C", "stroke-width": 6 }));
+    svg.appendChild(el("line", { x1: cx, y1: 16, x2: cx, y2: 30, stroke: "#22345C", "stroke-width": 7, "stroke-linecap": "round" }));
+    svg.appendChild(el("circle", { cx: cx, cy: 12, r: 6, fill: "#E4572E" }));
+    // wijzerplaat
+    svg.appendChild(el("circle", { cx: cx, cy: cy, r: r, fill: "#FFFFFF", stroke: "#22345C", "stroke-width": 8 }));
+
+    // streepjes
+    for (var i = 0; i < 60; i++) {
+      var ang = (i * 6 - 90) * Math.PI / 180;
+      var major = i % 5 === 0;
+      var r1 = major ? r - 14 : r - 9;
+      var r2 = r - 4;
+      svg.appendChild(el("line", {
+        x1: cx + r1 * Math.cos(ang), y1: cy + r1 * Math.sin(ang),
+        x2: cx + r2 * Math.cos(ang), y2: cy + r2 * Math.sin(ang),
+        stroke: major ? "#22345C" : "#B9C4DB",
+        "stroke-width": major ? 4 : 2, "stroke-linecap": "round"
+      }));
+    }
+    // cijfers
+    for (var n = 1; n <= 12; n++) {
+      var a = (n * 30 - 90) * Math.PI / 180;
+      var rn = r - 28;
+      var t = el("text", {
+        x: cx + rn * Math.cos(a), y: cy + rn * Math.sin(a),
+        "text-anchor": "middle", "dominant-baseline": "central",
+        fill: "#22345C", "font-size": 19, "font-weight": 700
+      });
+      t.style.fontFamily = '"Baloo 2", system-ui, sans-serif';
+      t.textContent = n;
+      svg.appendChild(t);
+    }
+    // wijzers
+    var hourAng = ((h % 12) * 30 + m * 0.5 - 90) * Math.PI / 180;
+    var minAng = (m * 6 - 90) * Math.PI / 180;
+    svg.appendChild(el("line", {
+      x1: cx, y1: cy,
+      x2: cx + (r - 48) * Math.cos(hourAng), y2: cy + (r - 48) * Math.sin(hourAng),
+      stroke: "#22345C", "stroke-width": 9, "stroke-linecap": "round"
+    }));
+    svg.appendChild(el("line", {
+      x1: cx, y1: cy,
+      x2: cx + (r - 24) * Math.cos(minAng), y2: cy + (r - 24) * Math.sin(minAng),
+      stroke: "#E4572E", "stroke-width": 6, "stroke-linecap": "round"
+    }));
+    svg.appendChild(el("circle", { cx: cx, cy: cy, r: 7, fill: "#F7B32B", stroke: "#22345C", "stroke-width": 4 }));
+    return svg;
+  }
+
+  // ---------- quiz flow ----------
+  var stage = document.getElementById("stage");
+  var doneEl = document.getElementById("done");
+  var answersEl = document.getElementById("answers");
+  var clockHolder = document.getElementById("clockHolder");
+  var progressLabel = document.getElementById("progressLabel");
+  var barFill = document.getElementById("barFill");
+  var restartBtn = document.getElementById("restartBtn");
+  var reviewBtn = document.getElementById("reviewBtn");
+  var prevBtn = document.getElementById("prevBtn");
+  var nextBtn = document.getElementById("nextBtn");
+
+  var index = 0;
+  var locked = false;
+  var chosen = [];       // gekozen antwoord per vraag
+  var optionsCache = []; // vaste volgorde van de 4 opties per vraag
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function answeredCount() {
+    var n = 0;
+    for (var i = 0; i < QUESTIONS.length; i++) if (chosen[i]) n++;
+    return n;
+  }
+  function allAnswered() { return answeredCount() === QUESTIONS.length; }
+
+  function renderQuestion() {
+    var q = QUESTIONS[index];
+    var h = q[0], m = q[1];
+
+    progressLabel.textContent = "Vraag " + (index + 1) + " van " + QUESTIONS.length;
+    barFill.style.width = (answeredCount() / QUESTIONS.length * 100) + "%";
+
+    clockHolder.textContent = "";
+    clockHolder.appendChild(drawClock(h, m));
+
+    if (!optionsCache[index]) optionsCache[index] = buildOptions(h, m);
+    var opts = optionsCache[index];
+    var already = chosen[index];
+
+    answersEl.textContent = "";
+    for (var i = 0; i < opts.length; i++) {
+      (function (text) {
+        var btn = document.createElement("button");
+        btn.className = "answer";
+        btn.type = "button";
+        btn.textContent = text;
+        if (already) {
+          btn.disabled = true;
+          if (text === already) btn.classList.add("picked");
+        } else {
+          btn.addEventListener("click", function () { pick(btn, text); });
+        }
+        answersEl.appendChild(btn);
+      })(opts[i]);
+    }
+    locked = !!already;
+
+    prevBtn.disabled = index === 0;
+    nextBtn.disabled = !already;
+  }
+
+  function pick(btn, text) {
+    if (locked) return;
+    locked = true;
+    chosen[index] = text;
+    btn.classList.add("picked");
+    var all = answersEl.querySelectorAll("button");
+    for (var i = 0; i < all.length; i++) all[i].disabled = true;
+    setTimeout(advance, reduceMotion ? 250 : 600);
+  }
+
+  function showDone() {
+    barFill.style.width = "100%";
+    progressLabel.textContent = "Alle " + QUESTIONS.length + " vragen gedaan!";
+    stage.style.display = "none";
+    doneEl.style.display = "flex";
+  }
+
+  function goTo(i, animate) {
+    index = i;
+    if (!animate || reduceMotion) { renderQuestion(); return; }
+    stage.classList.add("slide-out");
+    setTimeout(function () {
+      renderQuestion();
+      stage.classList.remove("slide-out");
+      stage.classList.add("slide-in");
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () { stage.classList.remove("slide-in"); });
+      });
+    }, 180);
+  }
+
+  function advance() {
+    if (index >= QUESTIONS.length - 1) {
+      if (allAnswered()) { showDone(); return; }
+      // sla al beantwoorde vragen niet over bij teruggebladerde runs
+      for (var i = 0; i < QUESTIONS.length; i++) {
+        if (!chosen[i]) { goTo(i, true); return; }
+      }
+      showDone(); return;
+    }
+    goTo(index + 1, true);
+  }
+
+  prevBtn.addEventListener("click", function () {
+    if (index > 0) goTo(index - 1, false);
+  });
+  nextBtn.addEventListener("click", function () {
+    if (index < QUESTIONS.length - 1) { goTo(index + 1, false); }
+    else if (allAnswered()) { showDone(); }
+  });
+
+  restartBtn.addEventListener("click", function () {
+    index = 0;
+    chosen = [];
+    optionsCache = [];
+    quizDone = false;
+    doneEl.style.display = "none";
+    stage.style.display = "flex";
+    renderQuestion();
+  });
+
+  reviewBtn.addEventListener("click", function () {
+    index = 0;
+    doneEl.style.display = "none";
+    stage.style.display = "flex";
+    renderQuestion();
+  });
+
+  // ---------- views: menu / quiz / oefenen ----------
+  var menuEl = document.getElementById("menu");
+  var practiceEl = document.getElementById("practice");
+  var quizHead = document.getElementById("quizHead");
+  var quizDone = false;
+
+  function showView(view) {
+    menuEl.classList.toggle("open", view === "menu");
+    practiceEl.classList.toggle("open", view === "practice");
+    quizHead.style.display = view === "quiz" ? "" : "none";
+    if (view === "quiz") {
+      if (quizDone && allAnswered()) {
+        stage.style.display = "none";
+        doneEl.style.display = "flex";
+      } else {
+        doneEl.style.display = "none";
+        stage.style.display = "flex";
+        renderQuestion();
+      }
+    } else {
+      stage.style.display = "none";
+      doneEl.style.display = "none";
+    }
+  }
+
+  var origShowDone = showDone;
+  showDone = function () { quizDone = true; origShowDone(); };
+
+  document.getElementById("goQuiz").addEventListener("click", function () { showView("quiz"); });
+  document.getElementById("goPractice").addEventListener("click", function () { showView("practice"); });
+  document.getElementById("quizMenuBtn").addEventListener("click", function () { showView("menu"); });
+  document.getElementById("doneMenuBtn").addEventListener("click", function () { showView("menu"); });
+  document.getElementById("practiceMenuBtn").addEventListener("click", function () { showView("menu"); });
+
+  // ---------- level 2: samen oefenen ----------
+  var practiceClock = document.getElementById("practiceClock");
+  var newTimeBtn = document.getElementById("newTimeBtn");
+  var revealBtn = document.getElementById("revealBtn");
+  var revealText = document.getElementById("revealText");
+  var chipsEl = document.getElementById("chips");
+
+  var POOLS = {
+    easy: [0, 30],
+    mid: [0, 15, 30, 45],
+    hard: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]
+  };
+  var pDiff = "easy";
+  var pH = 3, pM = 0, pLast = "";
+
+  function newTime() {
+    var pool = POOLS[pDiff];
+    var h, m, key;
+    do {
+      h = 1 + Math.floor(Math.random() * 12);
+      m = pool[Math.floor(Math.random() * pool.length)];
+      key = h + ":" + m;
+    } while (key === pLast);
+    pLast = key;
+    pH = h; pM = m;
+    practiceClock.textContent = "";
+    practiceClock.appendChild(drawClock(pH, pM));
+    revealText.hidden = true;
+    revealBtn.hidden = false;
+  }
+
+  newTimeBtn.addEventListener("click", newTime);
+  revealBtn.addEventListener("click", function () {
+    revealText.textContent = "Het is " + phrase(pH, pM);
+    revealText.hidden = false;
+    revealBtn.hidden = true;
+  });
+  chipsEl.addEventListener("click", function (e) {
+    var btn = e.target.closest(".chip");
+    if (!btn) return;
+    pDiff = btn.getAttribute("data-diff");
+    var all = chipsEl.querySelectorAll(".chip");
+    for (var i = 0; i < all.length; i++) all[i].classList.toggle("active", all[i] === btn);
+    newTime();
+  });
+
+  newTime();
+  showView("menu");
+})();
+</script>
+
+</body>
+</html>
